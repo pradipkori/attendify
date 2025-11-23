@@ -1,8 +1,7 @@
 // ignore_for_file: use_build_context_synchronously
 
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:qr_code_scanner/qr_code_scanner.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class QRScannerPage extends StatefulWidget {
@@ -14,8 +13,7 @@ class QRScannerPage extends StatefulWidget {
 
 class _QRScannerPageState extends State<QRScannerPage>
     with SingleTickerProviderStateMixin {
-  final GlobalKey qrKey = GlobalKey(debugLabel: 'QR');
-  QRViewController? controller;
+  MobileScannerController cameraController = MobileScannerController();
   String scannedResult = "";
   bool isScanning = true;
 
@@ -30,52 +28,46 @@ class _QRScannerPageState extends State<QRScannerPage>
         AnimationController(vsync: this, duration: const Duration(seconds: 2))
           ..repeat(reverse: true);
 
-    _laserAnimation =
-        Tween<double>(begin: 0, end: 200).animate(CurvedAnimation(
+    _laserAnimation = Tween<double>(begin: 0, end: 200).animate(CurvedAnimation(
       parent: _animController,
       curve: Curves.easeInOut,
     ));
   }
 
-  @override
-  void reassemble() {
-    super.reassemble();
-    if (Platform.isAndroid) {
-      controller?.pauseCamera();
-    }
-    controller?.resumeCamera();
-  }
+  void _onDetect(BarcodeCapture capture) async {
+    if (!isScanning) return;
 
-  void _onQRViewCreated(QRViewController qrController) {
-    controller = qrController;
+    final List<Barcode> barcodes = capture.barcodes;
+    if (barcodes.isEmpty) return;
 
-    qrController.scannedDataStream.listen((scanData) async {
-      if (!isScanning) return;
+    final barcode = barcodes.first;
+    if (barcode.rawValue == null) return;
 
-      setState(() {
-        isScanning = false;
-        scannedResult = scanData.code ?? "";
-      });
-
-      controller?.pauseCamera();
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Attendance marked successfully!"),
-          backgroundColor: Colors.green,
-        ),
-      );
-
-      await Future.delayed(const Duration(seconds: 2));
-
-      if (!mounted) return;
-      Navigator.pop(context, scannedResult);
+    setState(() {
+      isScanning = false;
+      scannedResult = barcode.rawValue!;
     });
+
+    await cameraController.stop();
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Attendance marked successfully!"),
+        backgroundColor: Colors.green,
+      ),
+    );
+
+    await Future.delayed(const Duration(seconds: 2));
+
+    if (!mounted) return;
+    Navigator.pop(context, scannedResult);
   }
 
   @override
   void dispose() {
-    controller?.dispose();
+    cameraController.dispose();
     _animController.dispose();
     super.dispose();
   }
@@ -88,15 +80,9 @@ class _QRScannerPageState extends State<QRScannerPage>
       body: Stack(
         children: [
           // CAMERA VIEW
-          QRView(
-            key: qrKey,
-            onQRViewCreated: _onQRViewCreated,
-            overlay: QrScannerOverlayShape(
-              borderColor: Colors.transparent,
-              borderRadius: 16,
-              borderWidth: 0,
-              cutOutSize: scanSize,
-            ),
+          MobileScanner(
+            controller: cameraController,
+            onDetect: _onDetect,
           ),
 
           // TOP GRADIENT BAR
@@ -136,7 +122,8 @@ class _QRScannerPageState extends State<QRScannerPage>
               height: scanSize,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.3), width: 2),
+                border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.3), width: 2),
                 color: Colors.white.withValues(alpha: 0.05),
               ),
               child: Stack(

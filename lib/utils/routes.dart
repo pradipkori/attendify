@@ -1,6 +1,5 @@
-class MyRoutes{
-
-  static String loginRoute ="/login";
-  static String homeRoute ="/home";
-  static String adminRoute ="/admin";
+class MyRoutes {
+  static String loginRoute = "/login";
+  static String homeRoute = "/home";
+  static String adminRoute = "/admin";
 }
