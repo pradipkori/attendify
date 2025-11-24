@@ -6,9 +6,26 @@ gradle-wrapper.jar
 /local.properties
 GeneratedPluginRegistrant.java
 .cxx/
+/build/
+*.ap_
+*.dex
 
 # Remember to never publicly share your keystore.
 # See https://flutter.dev/to/reference-keystore
 key.properties
 **/*.keystore
 **/*.jks
+
+# Google Services (contain Firebase keys)
+**/google-services.json
+
+# Gradle cache
+.gradle/
+**/build/
+
+# NDK
+obj/
+*.so
+
+# Android Profiling
+*.hprof

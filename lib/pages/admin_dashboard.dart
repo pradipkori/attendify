@@ -195,21 +195,18 @@ class AdminDashboardState extends State<AdminDashboard>
                       color: Colors.deepOrange,
                     ),
                     const SizedBox(height: 20),
-
                     adminTile(
                       icon: Icons.group,
                       title: "Manage Students",
                       color: Colors.blue,
                     ),
                     const SizedBox(height: 20),
-
                     adminTile(
                       icon: Icons.history_rounded,
                       title: "View Attendance Reports",
                       color: Colors.green,
                     ),
                     const SizedBox(height: 20),
-
                     adminTile(
                       icon: Icons.settings,
                       title: "Admin Settings",

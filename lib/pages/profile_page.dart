@@ -17,8 +17,8 @@ class _ProfilePageState extends State<ProfilePage>
   void initState() {
     super.initState();
 
-    _controller =
-        AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
+    _controller = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 800));
 
     _fadeAnimation =
         CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
@@ -172,16 +172,14 @@ class _ProfilePageState extends State<ProfilePage>
                 padding: const EdgeInsets.symmetric(horizontal: 22),
                 child: ListView(
                   children: [
-                    infoTile(
-                        "Full Name", "Pradip Kori", Icons.person_outline),
-                    infoTile("Email", "pradip@gmail.com",
-                        Icons.email_outlined),
+                    infoTile("Full Name", "Pradip Kori", Icons.person_outline),
+                    infoTile("Email", "pradip@gmail.com", Icons.email_outlined),
                     infoTile("Mobile", "+91 9876543210",
                         Icons.phone_android_outlined),
-                    infoTile("Enrollment No.",
-                        "BTECH2025-007", Icons.badge_outlined),
-                    infoTile(
-                        "Department", "Computer Science", Icons.school_outlined),
+                    infoTile("Enrollment No.", "BTECH2025-007",
+                        Icons.badge_outlined),
+                    infoTile("Department", "Computer Science",
+                        Icons.school_outlined),
                     infoTile("Address", "Surat, Gujarat",
                         Icons.location_on_outlined),
 

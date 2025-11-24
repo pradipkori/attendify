@@ -141,8 +141,8 @@ class StudentLoginPageState extends State<StudentLoginPage>
                           decoration: InputDecoration(
                             labelText: "Username",
                             labelStyle: const TextStyle(color: Colors.white70),
-                            prefixIcon: const Icon(Icons.person,
-                                color: Colors.white70),
+                            prefixIcon:
+                                const Icon(Icons.person, color: Colors.white70),
                             filled: true,
                             fillColor: Colors.white.withValues(alpha: 0.1),
                             border: OutlineInputBorder(
@@ -181,8 +181,7 @@ class StudentLoginPageState extends State<StudentLoginPage>
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.white,
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 15),
+                              padding: const EdgeInsets.symmetric(vertical: 15),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
@@ -193,8 +192,7 @@ class StudentLoginPageState extends State<StudentLoginPage>
 
                               if (!mounted) return;
 
-                              Navigator.pushReplacementNamed(
-                                  context, "/home");
+                              Navigator.pushReplacementNamed(context, "/home");
                             },
                             child: Text(
                               "LOGIN",

@@ -27,8 +27,8 @@ class _AttendanceHistoryPageState extends State<AttendanceHistoryPage>
   void initState() {
     super.initState();
 
-    _controller =
-        AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+    _controller = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 700));
 
     _fadeAnimation =
         CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
@@ -88,7 +88,9 @@ class _AttendanceHistoryPageState extends State<AttendanceHistoryPage>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: present ? Colors.green.withValues(alpha: 0.15) : Colors.red.withValues(alpha: 0.15),
+              color: present
+                  ? Colors.green.withValues(alpha: 0.15)
+                  : Colors.red.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
