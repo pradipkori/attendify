@@ -1,0 +1,14 @@
+# Flutter-related
+**/Flutter/ephemeral/
+**/Pods/
+
+# Xcode-related
+**/dgph
+**/xcuserdata/
+**/DerivedData/
+
+# Firebase
+**/GoogleService-Info.plist
+
+# macOS
+.DS_Store

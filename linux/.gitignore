@@ -1,0 +1,10 @@
+flutter/ephemeral
+
+# Build artifacts
+build/
+*.so
+*.a
+
+# IDE
+.vscode/
+.idea/
