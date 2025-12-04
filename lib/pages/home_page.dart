@@ -1,5 +1,7 @@
+import 'package:attendify/pages/student_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -83,6 +85,9 @@ class HomePageState extends State<HomePage>
 
   @override
   Widget build(BuildContext context) {
+    // ⭐ GET STUDENT DETAILS FROM PROVIDER
+    final student = Provider.of<StudentProvider>(context);
+
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
       body: FadeTransition(
@@ -113,7 +118,7 @@ class HomePageState extends State<HomePage>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Hello, Student 👋",
+                    "Hello, ${student.name} 👋",
                     style: GoogleFonts.poppins(
                       color: Colors.white,
                       fontSize: 26,
@@ -129,6 +134,8 @@ class HomePageState extends State<HomePage>
                     ),
                   ),
                   const SizedBox(height: 25),
+
+                  // STUDENT CARD
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
@@ -158,7 +165,7 @@ class HomePageState extends State<HomePage>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              "Pradip Kori",
+                              student.name,
                               style: GoogleFonts.poppins(
                                 color: Colors.white,
                                 fontSize: 20,
@@ -166,7 +173,7 @@ class HomePageState extends State<HomePage>
                               ),
                             ),
                             Text(
-                              "B-TECH • Semester 7",
+                              "Roll No: ${student.rollNo}",
                               style: GoogleFonts.poppins(
                                 color: Colors.white70,
                                 fontSize: 15,
@@ -194,8 +201,11 @@ class HomePageState extends State<HomePage>
                       title: "Scan Attendance",
                       color: Colors.indigo,
                       onTap: () {
-                        // ⭐ FIXED: Correct route name
-                        Navigator.pushNamed(context, "/scan");
+                        Navigator.pushNamed(
+                          context,
+                          "/scan",
+                          arguments: {"rollNo": student.rollNo},
+                        );
                       },
                     ),
                     const SizedBox(height: 20),
@@ -205,7 +215,11 @@ class HomePageState extends State<HomePage>
                       title: "Attendance History",
                       color: Colors.orange,
                       onTap: () {
-                        Navigator.pushNamed(context, "/history");
+                        Navigator.pushNamed(
+                          context,
+                          "/history",
+                          arguments: {"rollNo": student.rollNo},
+                        );
                       },
                     ),
                     const SizedBox(height: 20),
@@ -235,7 +249,11 @@ class HomePageState extends State<HomePage>
                       title: "Profile",
                       color: Colors.blueAccent,
                       onTap: () {
-                        Navigator.pushNamed(context, "/profile");
+                        Navigator.pushNamed(
+                          context,
+                          "/profile",
+                          arguments: {"rollNo": student.rollNo},
+                        );
                       },
                     ),
 

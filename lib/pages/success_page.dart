@@ -116,7 +116,7 @@ class _SuccessPageState extends State<SuccessPage> with TickerProviderStateMixin
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.green.shade600.withOpacity(0.3),
+                            color: Colors.green.shade600.withValues(alpha: 0.3),
                             blurRadius: 20,
                             spreadRadius: 2,
                           ),
@@ -263,7 +263,7 @@ class _ConfettiPainter extends CustomPainter {
       final dx = p.start.dx + cos(p.angle) * p.speed * progress * 0.6;
       final dy = p.start.dy + sin(p.angle) * p.speed * progress * 0.8 + (progress * progress * 220);
       final pos = center + Offset(dx, dy);
-      paint.color = p.color.withOpacity((1.0 - progress).clamp(0.0, 1.0));
+      paint.color = p.color.withValues(alpha: (1.0 - progress).clamp(0.0, 1.0));
       final rect = Rect.fromCenter(center: pos, width: p.size, height: p.size * 0.6);
       canvas.save();
       canvas.translate(pos.dx, pos.dy);

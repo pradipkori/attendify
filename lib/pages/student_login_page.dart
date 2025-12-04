@@ -1,8 +1,11 @@
 // ignore_for_file: use_build_context_synchronously
 
+import 'package:attendify/pages/student_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:provider/provider.dart';
 
 class StudentLoginPage extends StatefulWidget {
   const StudentLoginPage({super.key});
@@ -50,6 +53,62 @@ class StudentLoginPageState extends State<StudentLoginPage>
     super.dispose();
   }
 
+  Future<void> _loginStudent() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please fill all fields")),
+      );
+      return;
+    }
+
+    try {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Logging in...")),
+      );
+
+      // Firebase sign-in
+      await FirebaseAuth.instance
+          .signInWithEmailAndPassword(email: email, password: password);
+
+      // Fetch student record
+      final snap = await FirebaseFirestore.instance
+          .collection("students")
+          .where("email", isEqualTo: email)
+          .limit(1)
+          .get();
+
+      if (snap.docs.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("No student record found!")),
+        );
+        return;
+      }
+
+      final data = snap.docs.first.data();
+
+      // ⭐ USE PROVIDER TO SAVE STUDENT DETAILS
+      final studentProvider =
+          Provider.of<StudentProvider>(context, listen: false);
+
+      studentProvider.setStudentData(
+        rollNo: data["rollNo"] ?? "0",
+        name: data["name"] ?? "Student",
+        email: data["email"] ?? email,
+        faceBase64: data["faceBase64"] ?? "",
+      );
+
+      // Navigate to home (no arguments needed)
+      Navigator.pushReplacementNamed(context, "/home");
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Login error: $e")),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -71,8 +130,6 @@ class StudentLoginPageState extends State<StudentLoginPage>
           child: Column(
             children: [
               const SizedBox(height: 80),
-
-              // Animated Logo
               ScaleTransition(
                 scale: _scaleAnimation,
                 child: Container(
@@ -91,10 +148,7 @@ class StudentLoginPageState extends State<StudentLoginPage>
                   ),
                 ),
               ),
-
               const SizedBox(height: 18),
-
-              // App Title
               Text(
                 "Attendify",
                 style: GoogleFonts.poppins(
@@ -103,9 +157,7 @@ class StudentLoginPageState extends State<StudentLoginPage>
                   fontWeight: FontWeight.w700,
                 ),
               ),
-
               const SizedBox(height: 8),
-
               Text(
                 "Welcome Student 👋",
                 style: GoogleFonts.poppins(
@@ -113,10 +165,7 @@ class StudentLoginPageState extends State<StudentLoginPage>
                   fontSize: 16,
                 ),
               ),
-
               const SizedBox(height: 40),
-
-              // Login Card
               Expanded(
                 child: Container(
                   width: double.infinity,
@@ -128,14 +177,10 @@ class StudentLoginPageState extends State<StudentLoginPage>
                       topLeft: Radius.circular(32),
                       topRight: Radius.circular(32),
                     ),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.1),
-                    ),
                   ),
                   child: SingleChildScrollView(
                     child: Column(
                       children: [
-                        // Email Field
                         TextField(
                           controller: _emailController,
                           style: const TextStyle(color: Colors.white),
@@ -152,10 +197,7 @@ class StudentLoginPageState extends State<StudentLoginPage>
                             ),
                           ),
                         ),
-
                         const SizedBox(height: 20),
-
-                        // Password Field
                         TextField(
                           controller: _passwordController,
                           obscureText: true,
@@ -173,10 +215,7 @@ class StudentLoginPageState extends State<StudentLoginPage>
                             ),
                           ),
                         ),
-
                         const SizedBox(height: 30),
-
-                        // LOGIN BUTTON (Firebase AUTH only)
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton(
@@ -187,46 +226,7 @@ class StudentLoginPageState extends State<StudentLoginPage>
                                 borderRadius: BorderRadius.circular(14),
                               ),
                             ),
-                            onPressed: () async {
-                              String email =
-                                  _emailController.text.trim();
-                              String password =
-                                  _passwordController.text.trim();
-
-                              if (email.isEmpty || password.isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text("Please fill all fields"),
-                                  ),
-                                );
-                                return;
-                              }
-
-                              try {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text("Logging in..."),
-                                  ),
-                                );
-
-                                // ONLY Firebase Auth login
-                                await FirebaseAuth.instance
-                                    .signInWithEmailAndPassword(
-                                  email: email,
-                                  password: password,
-                                );
-
-                                // DIRECTLY redirect to Home
-                                Navigator.pushReplacementNamed(
-                                    context, "/home");
-                              } catch (e) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text("Login Error: $e"),
-                                  ),
-                                );
-                              }
-                            },
+                            onPressed: _loginStudent,
                             child: Text(
                               "LOGIN",
                               style: GoogleFonts.poppins(
@@ -237,9 +237,7 @@ class StudentLoginPageState extends State<StudentLoginPage>
                             ),
                           ),
                         ),
-
                         const SizedBox(height: 20),
-
                         GestureDetector(
                           onTap: () {
                             Navigator.pushNamed(context, "/admin-login");
@@ -253,7 +251,6 @@ class StudentLoginPageState extends State<StudentLoginPage>
                             ),
                           ),
                         ),
-
                         const SizedBox(height: 20),
                       ],
                     ),

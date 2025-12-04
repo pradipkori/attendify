@@ -1,6 +1,7 @@
+// ... (your imports remain same)
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'generate_qr_page.dart'; // <-- IMPORTANT: update path!
+import 'generate_qr_page.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -33,6 +34,7 @@ class AdminDashboardState extends State<AdminDashboard>
     super.dispose();
   }
 
+  // ---------------- SAFE TILE ----------------
   Widget adminTile({
     required IconData icon,
     required String title,
@@ -40,7 +42,12 @@ class AdminDashboardState extends State<AdminDashboard>
     VoidCallback? onTap,
   }) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: () async {
+        await Future.delayed(const Duration(milliseconds: 60));
+        if (!mounted) return;
+
+        if (onTap != null) onTap();
+      },
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 20),
         decoration: BoxDecoration(
@@ -81,6 +88,8 @@ class AdminDashboardState extends State<AdminDashboard>
     );
   }
 
+  // ---------------------------------------------------------
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -89,7 +98,7 @@ class AdminDashboardState extends State<AdminDashboard>
         opacity: _fadeAnimation,
         child: Column(
           children: [
-            // ------- TOP HEADER SECTION -------
+            // ------- TOP HEADER -------
             Container(
               width: double.infinity,
               padding: const EdgeInsets.only(
@@ -181,12 +190,13 @@ class AdminDashboardState extends State<AdminDashboard>
 
             const SizedBox(height: 28),
 
-            // ------- DASHBOARD MENU -------
+            // ------- MENU -------
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 22),
                 child: ListView(
                   children: [
+                    // ---------- QR ----------
                     adminTile(
                       icon: Icons.qr_code_2_rounded,
                       title: "Generate QR Code",
@@ -202,24 +212,47 @@ class AdminDashboardState extends State<AdminDashboard>
                     ),
                     const SizedBox(height: 20),
 
+                    // ---------- NEW: Register Student ----------
+                    adminTile(
+                      icon: Icons.person_add_alt_1,
+                      title: "Register Student",
+                      color: Colors.purple,
+                      onTap: () {
+                        Navigator.pushNamed(context, "/admin-register-student");
+                      },
+                    ),
+                    const SizedBox(height: 20),
+
+                    // ---------- Manage Students ----------
                     adminTile(
                       icon: Icons.group,
                       title: "Manage Students",
                       color: Colors.blue,
+                      onTap: () {
+                        Navigator.pushNamed(context, "/manage-students");
+                      },
                     ),
                     const SizedBox(height: 20),
 
+                    // ---------- Reports ----------
                     adminTile(
                       icon: Icons.history_rounded,
                       title: "View Attendance Reports",
                       color: Colors.green,
+                      onTap: () {
+                        Navigator.pushNamed(context, "/attendance-records");
+                      },
                     ),
                     const SizedBox(height: 20),
 
+                    // ---------- Settings ----------
                     adminTile(
                       icon: Icons.settings,
                       title: "Admin Settings",
                       color: Colors.grey,
+                      onTap: () {
+                        Navigator.pushNamed(context, "/admin-settings");
+                      },
                     ),
                     const SizedBox(height: 20),
                   ],

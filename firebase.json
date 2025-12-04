@@ -1,1 +1,28 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"attendify-ee30d","appId":"1:969101132524:android:02f62c1f3d49c5c32edbc9","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"attendify-ee30d","configurations":{"android":"1:969101132524:android:02f62c1f3d49c5c32edbc9","ios":"1:969101132524:ios:1a3342dd928c62122edbc9","macos":"1:969101132524:ios:1a3342dd928c62122edbc9","web":"1:969101132524:web:3c57a8823c6f9b0c2edbc9","windows":"1:969101132524:web:30820d02994ceb4d2edbc9"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "attendify-ee30d",
+          "appId": "1:969101132524:android:02f62c1f3d49c5c32edbc9",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "attendify-ee30d",
+          "configurations": {
+            "android": "1:969101132524:android:02f62c1f3d49c5c32edbc9",
+            "ios": "1:969101132524:ios:1a3342dd928c62122edbc9",
+            "macos": "1:969101132524:ios:1a3342dd928c62122edbc9",
+            "web": "1:969101132524:web:3c57a8823c6f9b0c2edbc9",
+            "windows": "1:969101132524:web:30820d02994ceb4d2edbc9"
+          }
+        }
+      }
+    }
+  },
+  "storage": {
+    "rules": "storage.rules"
+  }
+}

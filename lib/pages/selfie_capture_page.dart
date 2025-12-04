@@ -1,9 +1,13 @@
-// selfie_capture_page.dart
+// lib/pages/selfie_capture_page.dart
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../utils/face_utils.dart';
+import '../utils/face_matcher.dart';
 
 class SelfieCapturePage extends StatefulWidget {
   const SelfieCapturePage({super.key});
@@ -37,88 +41,133 @@ class _SelfieCapturePageState extends State<SelfieCapturePage>
     super.dispose();
   }
 
-  // ----------------------------
-  // TAKE SELFIE (called when user taps button)
-  // ----------------------------
   Future<void> _takeSelfie() async {
     if (isCapturing) return;
     isCapturing = true;
-
     try {
-      // EXTRA safety wait to ensure system freed camera
-      await Future.delayed(const Duration(milliseconds: 300));
-
+      await Future.delayed(const Duration(milliseconds: 200));
       final picker = ImagePicker();
       final XFile? picked = await picker.pickImage(
         source: ImageSource.camera,
         preferredCameraDevice: CameraDevice.front,
-        imageQuality: 50, // reduce JPEG size
-        maxWidth: 900,
-        maxHeight: 1200,
+        imageQuality: 70,
+        maxWidth: 1000,
       );
-
       if (!mounted) return;
       if (picked != null) {
         setState(() => _captured = File(picked.path));
         _controller.forward();
-      } else {
-        // user cancelled: just return
       }
-    } catch (e, st) {
-      debugPrint("takeSelfie error: $e\n$st");
+    } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text("Camera error: $e")));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Camera error: $e")));
       }
     } finally {
       isCapturing = false;
     }
   }
 
-  // ----------------------------
-  // SUBMIT ATTENDANCE (Firestore)
-  // ----------------------------
+  /// Load student embeddings from Firestore.
+  /// For each student doc:
+  /// - if `faceEmbedding` exists -> use it (expects array of numbers)
+  /// - else if `faceBase64` exists -> decode and compute embedding (slower)
+  Future<List<Map<String, dynamic>>> _loadStudentEmbeddings() async {
+    final List<Map<String, dynamic>> list = [];
+    final qs = await FirebaseFirestore.instance.collection('students').get();
+    for (final doc in qs.docs) {
+      final data = doc.data();
+      final roll = (data['rollNo'] ?? doc.id).toString();
+      // try direct embedding
+      if (data.containsKey('faceEmbedding') && data['faceEmbedding'] is List) {
+        try {
+          final emb = (data['faceEmbedding'] as List).map((e) => (e as num).toDouble()).toList();
+          if (emb.isNotEmpty) {
+            list.add({'roll': roll, 'embedding': emb});
+            continue;
+          }
+        } catch (_) {}
+      }
+
+      // fallback: compute embedding from stored base64 image (if present)
+      if (data.containsKey('faceBase64') && data['faceBase64'] is String) {
+        try {
+          final String b64 = data['faceBase64'] as String;
+          if (b64.isNotEmpty) {
+            final bytes = base64Decode(b64);
+            final tmpDir = await getTemporaryDirectory();
+            final tmpFile = File('${tmpDir.path}/student_${doc.id}.jpg');
+            await tmpFile.writeAsBytes(bytes, flush: true);
+            final emb = await FaceUtils.extractEmbedding(tmpFile);
+            if (emb != null) {
+              list.add({'roll': roll, 'embedding': emb});
+              // optionally remove tmp file to save space
+              try { await tmpFile.delete(); } catch (_) {}
+              continue;
+            }
+            try { await tmpFile.delete(); } catch (_) {}
+          }
+        } catch (_) {}
+      }
+
+      // No usable face embedding for this student -> skip
+    }
+    return list;
+  }
+
   Future<void> _submitAttendance(String lectureId) async {
     if (_captured == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text("Capture selfie first")));
-      return;
-    }
-
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text("Not signed in")));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Capture selfie first")));
       return;
     }
 
     setState(() => isSaving = true);
-
-    final docId = "${lectureId}_${user.uid}";
-
     try {
-      await FirebaseFirestore.instance.collection("attendances").doc(docId).set({
-        "lectureId": lectureId,
-        "studentId": user.uid,
-        "imagePath": _captured!.path,
-        "createdAt": DateTime.now().millisecondsSinceEpoch,
-        "status": "pending",
+      // extract embedding from captured selfie
+      final emb = await FaceUtils.extractEmbedding(_captured!);
+      if (emb == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("No face detected — try again")));
+        return;
+      }
+
+      // load student embeddings (docs)
+      final db = await _loadStudentEmbeddings();
+      if (db.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("No student embeddings found in database")));
+        return;
+      }
+
+      // find best match using cosine similarity
+      final match = FaceMatcher.findBestMatch(dbEmbeddings: db, inputEmbedding: emb, threshold: 0.80);
+      if (match == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Error: Student not found!")));
+        return;
+      }
+
+      final matchedRoll = match['roll'] as String;
+      final score = (match['score'] as double).toDouble();
+
+      // Save attendance doc
+      final docId = "${lectureId}_$matchedRoll";
+      final bytes = await _captured!.readAsBytes();
+      final selfieB64 = base64Encode(bytes);
+
+      await FirebaseFirestore.instance.collection('attendances').doc(docId).set({
+        'lectureId': lectureId,
+        'studentRoll': matchedRoll,
+        'createdAt': FieldValue.serverTimestamp(),
+        'status': 'present',
+        'score': score,
+        'selfieBase64': selfieB64,
       });
 
       if (!mounted) return;
 
-      // go to success page (replace)
-      Navigator.pushReplacementNamed(
-        context,
-        "/success",
-        arguments: {"time": DateTime.now().toString()},
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Attendance recorded for $matchedRoll (score ${score.toStringAsFixed(3)})")));
+      // navigate to success page if you have one, or pop
+      Navigator.pushReplacementNamed(context, "/success", arguments: {'time': DateTime.now().toString(), 'roll': matchedRoll});
     } catch (e, st) {
-      debugPrint("submit error: $e\n$st");
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text("Submit failed: $e")));
-      }
+      debugPrint("submitAttendance error: $e\n$st");
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Submit failed: $e")));
     } finally {
       if (mounted) setState(() => isSaving = false);
     }
@@ -128,7 +177,7 @@ class _SelfieCapturePageState extends State<SelfieCapturePage>
   Widget build(BuildContext context) {
     final args = ModalRoute.of(context)?.settings.arguments;
     final Map<String, dynamic> data = (args is Map<String, dynamic>) ? args : {};
-    final lectureId = (data["lectureId"] ?? "Unknown").toString();
+    final lectureId = data["lectureId"]?.toString() ?? "Unknown";
 
     return Scaffold(
       appBar: AppBar(title: const Text("Selfie Verification")),
@@ -136,9 +185,8 @@ class _SelfieCapturePageState extends State<SelfieCapturePage>
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Text("Lecture: $lectureId",
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-            const SizedBox(height: 20),
+            Text("Lecture: $lectureId", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            const SizedBox(height: 16),
             Expanded(
               child: Center(
                 child: _captured == null
@@ -159,7 +207,7 @@ class _SelfieCapturePageState extends State<SelfieCapturePage>
                       ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             _captured == null
                 ? ElevatedButton.icon(
                     onPressed: _takeSelfie,
@@ -188,7 +236,7 @@ class _SelfieCapturePageState extends State<SelfieCapturePage>
                           ),
                         ],
                       )),
-            const SizedBox(height: 20),
+            const SizedBox(height: 10),
           ],
         ),
       ),
